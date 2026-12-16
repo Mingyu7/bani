@@ -73,8 +73,9 @@
     const userNickname = JSON.parse(document.getElementById('user-nickname').textContent);
     const chatLog = document.querySelector('#chat-log');
 
+    const wsScheme = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
     const chatSocket = new WebSocket(
-        'ws://'
+        wsScheme
         + window.location.host
         + '/ws/chat/'
         + roomName
@@ -87,15 +88,23 @@
         const messageContainer = document.createElement('div');
         
         messageElement.innerText = data.message;
-        
+
+        // 닉네임은 사용자 입력값이므로 innerHTML 대신 textContent 로 넣는다 (XSS 방지)
+        const meta = document.createElement('div');
+        meta.classList.add('message-meta');
+        const nameEl = document.createElement('strong');
+        meta.appendChild(nameEl);
+
         if (data.nickname === userNickname) {
             messageContainer.classList.add('message', 'sent');
-            messageContainer.innerHTML = `<div class="message-meta text-end"><strong>나</strong></div>`;
+            meta.classList.add('text-end');
+            nameEl.textContent = '나';
         } else {
             messageContainer.classList.add('message', 'received');
-            messageContainer.innerHTML = `<div class="message-meta"><strong>${data.nickname}</strong></div>`;
+            nameEl.textContent = data.nickname;
         }
-        
+
+        messageContainer.appendChild(meta);
         messageContainer.appendChild(messageElement);
         chatLog.prepend(messageContainer); // Prepend to keep new messages at the bottom
     };

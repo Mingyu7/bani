@@ -2,11 +2,12 @@ import json
 import logging
 from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncWebsocketConsumer
-from asgiref.sync import async_to_sync
-from channels.layers import get_channel_layer
-from .models import ChatRoom, Message, User
+from .models import ChatRoom, Message
+from .rooms import is_participant, other_participant_id
 
 logger = logging.getLogger(__name__)
+
+MAX_MESSAGE_LENGTH = 1000
 
 class NotificationConsumer(AsyncWebsocketConsumer):
     async def connect(self):
@@ -38,7 +39,9 @@ class ChatConsumer(AsyncWebsocketConsumer):
         self.room_group_name = 'chat_%s' % self.room_name
         self.user = self.scope['user']
 
-        if not self.user.is_authenticated:
+        # 로그인 + 방 이름에 내 id가 들어 있는 참여자만 접속 허용.
+        # (거부 시 group_add 전에 끊으므로 disconnect 에서 group_discard 가 무해하게 호출된다)
+        if not self.user.is_authenticated or not is_participant(self.room_name, self.user.id):
             await self.close()
             return
 
@@ -69,8 +72,13 @@ class ChatConsumer(AsyncWebsocketConsumer):
         )
 
     async def receive(self, text_data):
-        text_data_json = json.loads(text_data)
-        message = text_data_json['message']
+        try:
+            message = str(json.loads(text_data).get('message', '')).strip()
+        except (ValueError, AttributeError):
+            return  # 형식이 잘못된 프레임은 무시
+        if not message:
+            return
+        message = message[:MAX_MESSAGE_LENGTH]
         nickname = self.user.nickname
         
         logger.info(f"CHAT: Received message '{message}' from {self.user.username} in room {self.room_name}.")
@@ -86,15 +94,14 @@ class ChatConsumer(AsyncWebsocketConsumer):
             }
         )
         
-        other_user_id = await self.get_other_user_id()
+        other_user_id = other_participant_id(self.room_name, self.user.id)
         if other_user_id:
             logger.info(f"CHAT: Sending notification to user ID {other_user_id}.")
-            channel_layer = get_channel_layer()
-            await channel_layer.group_send(
+            await self.channel_layer.group_send(
                 f"notifications_{other_user_id}",
                 {
                     "type": "chat.notification",
-                    "message": f"'{self.room_name}' 방에서 새 메시지가 도착했습니다.",
+                    "message": f"{nickname}님이 새 메시지를 보냈습니다.",
                 },
             )
 
@@ -124,12 +131,3 @@ class ChatConsumer(AsyncWebsocketConsumer):
             logger.error(f"CHAT: Could not save message for user {self.user.username} because self.room is not set.")
             return
         Message.objects.create(room=self.room, sender=self.user, content=message)
-
-    @database_sync_to_async
-    def get_other_user_id(self):
-        try:
-            ids_str = self.room.name.split('_')[1]
-            user_id_1, user_id_2 = map(int, ids_str.split('-'))
-            return user_id_2 if self.user.id == user_id_1 else user_id_1
-        except (IndexError, ValueError):
-            return None

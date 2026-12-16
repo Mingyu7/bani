@@ -16,7 +16,7 @@
 - **채팅방은 "이름 문자열"이 곧 참여자 정보**: `trade_<id>-<id>` / `dating_<id>-<id>`. 참여자 FK가 없다 (§5 참조).
 - **설정은 `.env`에서 읽는다** (`.env.example` 참고). `.env`가 없거나 `DJANGO_SECRET_KEY`가 비어 있으면 서버가 시작되지 않는다.
 - **DB**: 기본은 로컬 SQLite(`db.sqlite3`, git 제외). `.env`에 `DB_ENGINE=mysql` + `DB_*`를 넣으면 MySQL(배포 당시 AWS RDS, EC2 Ubuntu).
-- **테스트 없음** (`tests.py` 전부 기본 템플릿 상태).
+- **테스트는 채팅(`message`)만 있다** (`python manage.py test message`). 나머지 앱의 `tests.py`는 비어 있음.
 - 외부 API 키는 서버의 `.env`에만 있다. 날씨도 브라우저가 아니라 서버(`/weather/api/`)가 대신 호출한다 (§7 참조).
 
 ---
@@ -105,35 +105,38 @@ CHANNEL_LAYERS = InMemoryChannelLayer   (단일 프로세스 전용)
 
 | 출처 | 생성 위치 | 형식 |
 |---|---|---|
-| 중고거래 "채팅하기" | `trade/views.py: create_trade_chat` | `trade_<큰 id>-<작은 id>` |
-| 데이팅 "대화하기" | `message/views.py: create_private_chat` | `dating_<작은 id>-<큰 id>` |
+| 중고거래 "채팅하기" | `trade/views.py: create_trade_chat` → `rooms.trade_room_name` | `trade_<큰 id>-<작은 id>` |
+| 데이팅 "대화하기" | `message/views.py: create_private_chat` → `rooms.dating_room_name` | `dating_<작은 id>-<큰 id>` |
 
-(두 규칙의 정렬 방향이 반대지만 각 prefix 안에서는 일관되므로 같은 두 사람은 항상 같은 방에 들어간다.)
-이 이름을 파싱하는 곳: `ChatConsumer.get_other_user_id`, `message.views.index`, `message.views.delete_chat_room`.
-**형식을 바꾸려면 이 세 곳 + 위 두 생성 함수를 함께 수정**해야 한다.
+(두 규칙의 정렬 방향이 반대인 건 기존 DB 방 이름과의 호환 때문. 각 prefix 안에서는 일관되므로 같은 두 사람은 항상 같은 방.)
+**방 이름 생성·해석·참여자 판별은 모두 `message/rooms.py` 한 곳에 있다** (`parse_room_name`, `is_participant`,
+`other_participant_id`). 형식을 바꿀 때는 이 파일만 고치면 된다. 같은 id 두 개(자기 자신과 채팅)나 형식이 틀린 이름은 무효.
 
 ### 메시지 흐름
 1. 사용자가 상품 상세/데이팅 페이지에서 채팅 버튼 → 위 함수가 방 이름 계산 → `/message/<room_name>/` 리다이렉트.
    이 시점엔 DB에 아무것도 생성되지 않는다.
-2. `message/room.html`의 JS가 `ws://<host>/ws/chat/<room_name>/` 연결.
-3. `ChatConsumer.connect`: 비로그인이면 close → `ChatRoom.objects.get_or_create(name=...)` (**방은 첫 WebSocket 접속 시 생성**)
+   `room` 뷰는 참여자가 아니면 채팅 목록으로 돌려보낸다.
+2. `message/room.html`의 JS가 `ws(s)://<host>/ws/chat/<room_name>/` 연결 (페이지가 https면 wss).
+3. `ChatConsumer.connect`: 비로그인 또는 **방 참여자가 아니면 close** → `ChatRoom.objects.get_or_create(name=...)` (**방은 첫 WebSocket 접속 시 생성**)
    → 그룹 `chat_<room_name>`에 가입 → 최근 50개 메시지를 한 건씩 send.
 4. 클라이언트가 `{"message": "..."}` 전송 → `receive`:
+   - 공백 제거 후 빈 메시지·깨진 JSON은 무시, 최대 1000자로 자름
    - `Message` DB 저장
    - `group_send(chat_<room>, type="chat_message")` → 방에 접속한 모든 소켓이 `{"message", "nickname"}` 수신
-   - 방 이름에서 상대 id를 파싱해 `group_send(notifications_<상대 id>, type="chat.notification")`
-5. 로그인한 모든 페이지의 `core/base.html`이 `ws://<host>/ws/notifications/`에 상시 연결
+   - 상대 id로 `group_send(notifications_<상대 id>, type="chat.notification")` — 문구: "<닉네임>님이 새 메시지를 보냈습니다."
+5. 로그인한 모든 페이지의 `core/base.html`이 `ws(s)://<host>/ws/notifications/`에 상시 연결
    (`NotificationConsumer`, 그룹 `notifications_<내 id>`). 알림 수신 시 **`/message/` 경로가 아닐 때만** Bootstrap 토스트 표시.
 
 ### 알려진 한계 / 주의점
-- **권한 검사 없음**: `ChatConsumer`는 로그인 여부만 확인한다. 방 이름만 알면 남의 방에 접속해 기록을 읽을 수 있다.
-  (`/message/<room_name>/` 뷰도 동일.) 고치려면 connect에서 방 이름의 id에 `self.user.id`가 포함되는지 검사.
 - **InMemoryChannelLayer**: 프로세스 하나에서만 동작. 워커를 여러 개 띄우거나 서버를 늘리면 `channels_redis`로 교체 필요.
-- **`ws://` 하드코딩**: HTTPS로 배포하면 브라우저가 차단한다 → `location.protocol === 'https:' ? 'wss://' : 'ws://'`로 바꿔야 함.
-- `message.views.index`의 참여자 필터(`name__contains=f'-{id}'`)는 id 1이 `-12`에도 매칭되는 식으로 느슨하다. 이후 파싱 단계에서
-  `User.DoesNotExist`/권한으로 걸러지지 않으므로 다른 사람 방이 목록에 섞일 수 있다.
+- 닉네임·메시지는 사용자 입력이므로 JS에서 **`innerHTML` 금지, `textContent`/`innerText`로만** 화면에 넣는다 (room.html, base.html 토스트).
+- 채팅 목록(`index`)은 DB에서 `name__contains=<id>`로 후보를 넓게 뽑은 뒤 `parse_room_name`으로 정확히 거른다.
 - 히스토리는 메시지 하나당 send 1회로 보내고, 클라이언트는 `prepend` + CSS로 순서를 맞춘다.
-- `message` 앱에는 `__init__.py`·`apps.py`가 없다 (namespace package로 동작). 새 기능 추가 시 만들어 두는 것이 안전.
+- `message` 앱에는 `apps.py`가 없다 (`__init__.py`는 테스트 탐색을 위해 추가됨).
+- 테스트: `python manage.py test message` — 방 이름 규칙, 뷰 권한, WebSocket 접속 거부/메시지 송수신/알림 (`message/tests.py`).
+  WebSocket 테스트는 `WebsocketCommunicator`에 `scope['user']`를 직접 넣는 방식.
+
+(2026-12: 참여자 권한 검사, 목록 필터 버그, `wss://` 대응, 닉네임 XSS를 수정했다.)
 
 ---
 

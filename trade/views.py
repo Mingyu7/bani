@@ -88,6 +88,8 @@ class ProductDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
         return self.request.user == product.author
 
 from django.shortcuts import redirect, get_object_or_404
+from django.contrib import messages
+from message.rooms import trade_room_name
 
 
 @login_required
@@ -105,15 +107,11 @@ def toggle_wishlist(request, product_pk):
 
 @login_required
 def create_trade_chat(request, username):
-    other_user = User.objects.get(username=username)
-    
-    # Create a unique room name for the two users
-    if request.user.id > other_user.id:
-        room_name = f'trade_{request.user.id}-{other_user.id}'
-    else:
-        room_name = f'trade_{other_user.id}-{request.user.id}'
+    other_user = get_object_or_404(User, username=username)
+    if other_user == request.user:
+        messages.error(request, '내가 올린 상품에는 채팅할 수 없습니다.')
+        return redirect('trade:product_list')
 
-    # Redirect to the chat room
-    return redirect('message:room', room_name=room_name)
+    return redirect('message:room', room_name=trade_room_name(request.user.id, other_user.id))
 
 
