@@ -6,6 +6,7 @@ from meal_plans.models import DailyMeal # Import the new DailyMeal model
 from news.api import fetch_news
 from board.models import Post # Import Post model
 from trade.models import Product # Import Product model
+from weather.views import CITIES
 
 def index(request):
     today = date.today()
@@ -29,12 +30,7 @@ def index(request):
             else:
                 today_meal_plans[campus][meal_type] = '정보 없음'    
     # Prepare weather cities
-    all_cities = [
-        ('Seoul', '서울특별시'), ('Busan', '부산'), ('Daegu', '대구'), ('Incheon', '인천'),
-        ('Gwangju', '광주'), ('Daejeon', '대전'), ('Ulsan', '울산'), ('Jeju', '제주'),
-        ('Suwon', '수원'), ('Chuncheon', '춘천'), ('Cheongju', '청주'), ('Cheonan', '천안'),
-        ('Jeonju', '전주'), ('Mokpo', '목포'), ('Pohang', '포항'), ('Changwon', '창원')
-    ]
+    all_cities = CITIES
     cheonan = ('Cheonan', '천안')
     
     # Remove Cheonan to avoid duplication
