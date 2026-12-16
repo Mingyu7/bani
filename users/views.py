@@ -1,11 +1,11 @@
-from django.shortcuts import render, redirect
+from django.contrib.auth import views as auth_views
+from django.contrib.messages.views import SuccessMessageMixin
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, UpdateView
 from django.contrib.auth.mixins import LoginRequiredMixin
-from .forms import CustomUserCreationForm, FindPasswordForm, CustomSetPasswordForm, ProfileUpdateForm
+from .forms import CustomUserCreationForm, CustomSetPasswordForm, ProfileUpdateForm
 from django.http import JsonResponse
 from .models import User
-from django.contrib import messages
 
 class SignUpView(CreateView):
     form_class = CustomUserCreationForm
@@ -29,45 +29,18 @@ def check_username(request):
     }
     return JsonResponse(data)
 
-def find_password(request):
-    if request.method == 'POST':
-        form = FindPasswordForm(request.POST)
-        if form.is_valid():
-            username = form.cleaned_data['username']
-            email = form.cleaned_data['email']
-            try:
-                user = User.objects.get(username=username, email=email)
-                # Store user's ID in session to verify in the next step
-                request.session['user_id_for_password_reset'] = user.id
-                return redirect('users:reset_password_confirm')
-            except User.DoesNotExist:
-                messages.error(request, '해당 아이디와 이메일 주소를 가진 사용자를 찾을 수 없습니다.')
-    else:
-        form = FindPasswordForm()
 
-    return render(request, 'users/find_password.html', {'form': form})
+class PasswordResetRequestView(SuccessMessageMixin, auth_views.PasswordResetView):
+    # 가입되지 않은 이메일이어도 같은 문구를 보여준다 (가입 여부 노출 방지)
+    template_name = 'users/find_password.html'
+    email_template_name = 'users/password_reset_email.txt'
+    subject_template_name = 'users/password_reset_subject.txt'
+    success_url = reverse_lazy('users:login')
+    success_message = '입력한 이메일이 가입된 주소라면 비밀번호 재설정 링크를 보냈습니다. 메일을 확인하세요.'
 
-def reset_password_confirm(request):
-    user_id = request.session.get('user_id_for_password_reset')
-    if not user_id:
-        messages.error(request, '비밀번호 재설정 세션이 만료되었거나 잘못된 접근입니다. 다시 시도해주세요.')
-        return redirect('users:find_password')
 
-    try:
-        user = User.objects.get(id=user_id)
-    except User.DoesNotExist:
-        messages.error(request, '사용자를 찾을 수 없습니다.')
-        return redirect('users:find_password')
-
-    if request.method == 'POST':
-        form = CustomSetPasswordForm(user, request.POST)
-        if form.is_valid():
-            form.save()
-            # Clean up the session
-            del request.session['user_id_for_password_reset']
-            messages.success(request, '비밀번호가 성공적으로 변경되었습니다. 새 비밀번호로 로그인하세요.')
-            return redirect('users:login')
-    else:
-        form = CustomSetPasswordForm(user)
-
-    return render(request, 'users/reset_password_confirm.html', {'form': form})
+class PasswordResetConfirmView(SuccessMessageMixin, auth_views.PasswordResetConfirmView):
+    template_name = 'users/reset_password_confirm.html'
+    form_class = CustomSetPasswordForm
+    success_url = reverse_lazy('users:login')
+    success_message = '비밀번호가 변경되었습니다. 새 비밀번호로 로그인하세요.'

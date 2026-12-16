@@ -11,6 +11,9 @@
 <div class="auth-page-wrapper">
     <div class="auth-container">
         <h2>로그인</h2>
+        {% for message in messages %}
+            <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %}">{{ message }}</div>
+        {% endfor %}
         <form method="post">
             {% csrf_token %}
 

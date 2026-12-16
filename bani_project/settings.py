@@ -208,5 +208,11 @@ CRISPY_ALLOWED_TEMPLATE_PACKS = "bootstrap5"
 CRISPY_TEMPLATE_PACK = "bootstrap5"
 
 
-# Email settings for password reset (development only)
-EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+# 이메일 (비밀번호 재설정 링크). 비어 있으면 콘솔 출력, 실제 발송은 .env 에서 SMTP 지정
+EMAIL_BACKEND = env('EMAIL_BACKEND') or 'django.core.mail.backends.console.EmailBackend'
+EMAIL_HOST = env('EMAIL_HOST') or 'localhost'
+EMAIL_PORT = int(env('EMAIL_PORT') or 587)
+EMAIL_HOST_USER = env('EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = env('EMAIL_HOST_PASSWORD', '')
+EMAIL_USE_TLS = env_bool('EMAIL_USE_TLS', True)
+DEFAULT_FROM_EMAIL = env('DEFAULT_FROM_EMAIL') or EMAIL_HOST_USER or 'webmaster@localhost'
