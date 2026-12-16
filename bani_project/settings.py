@@ -13,20 +13,50 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 from pathlib import Path
 import os
 
+from django.core.exceptions import ImproperlyConfigured
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# 비밀값/환경별 설정은 프로젝트 루트의 .env 에서 읽는다 (.env.example 참고, .env 는 git 제외).
+try:
+    from dotenv import load_dotenv
+    load_dotenv(BASE_DIR / '.env')
+except ImportError:
+    pass  # python-dotenv 미설치 시 OS 환경 변수만 사용
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-!8*p6^u&oj+kiop063&!s&nu$8$e9349ehm31xysy2_+sb0jpb'
+def env(name, default=None):
+    return os.environ.get(name, default)
+
+
+def env_bool(name, default=False):
+    value = os.environ.get(name)
+    if value is None:
+        return default
+    return value.strip().lower() in ('1', 'true', 'yes', 'on')
+
+
+def env_list(name, default=''):
+    return [item.strip() for item in env(name, default).split(',') if item.strip()]
+
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = env_bool('DJANGO_DEBUG', False)
 
-ALLOWED_HOSTS = ['15.165.8.84', 'localhost', '127.0.0.1','3.39.109.180']
+# SECURITY WARNING: keep the secret key used in production secret!
+SECRET_KEY = env('DJANGO_SECRET_KEY')
+if not SECRET_KEY:
+    raise ImproperlyConfigured(
+        'DJANGO_SECRET_KEY 환경 변수가 없습니다. .env.example 을 .env 로 복사한 뒤 값을 채우세요.'
+    )
+
+ALLOWED_HOSTS = env_list('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1')
+
+# 외부 API 키
+NAVER_CLIENT_ID = env('NAVER_CLIENT_ID', '')
+NAVER_CLIENT_SECRET = env('NAVER_CLIENT_SECRET', '')
+OPENWEATHER_API_KEY = env('OPENWEATHER_API_KEY', '')
 
 
 # Application definition
@@ -98,23 +128,25 @@ CHANNEL_LAYERS = {
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+# DB_ENGINE=mysql 이면 MySQL(AWS RDS 등, `pip install mysqlclient` 필요), 아니면 로컬 SQLite.
+if env('DB_ENGINE', 'sqlite').lower() == 'mysql':
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.mysql',
+            'NAME': env('DB_NAME', 'bani'),
+            'USER': env('DB_USER', ''),
+            'PASSWORD': env('DB_PASSWORD', ''),
+            'HOST': env('DB_HOST', 'localhost'),
+            'PORT': env('DB_PORT', '3306'),
+        }
     }
-}
-
-# DATABASES = {
-#     'default': {
-#         'ENGINE': 'django.db.backends.mysql',
-#         'NAME': 'bani',
-#         'USER': 'admin',     # 마스터 사용자 이름
-#         'PASSWORD': 'Mingyu5749!',
-#         'HOST': 'database-2.ct884c60cwin.ap-northeast-2.rds.amazonaws.com', # 엔드포인트
-#         'PORT': '3306',
-#     }
-# }
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
 
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators

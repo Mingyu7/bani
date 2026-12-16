@@ -16,3 +16,4 @@ django-crispy-forms
 crispy-bootstrap5
 channels
 daphne
+python-dotenv

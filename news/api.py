@@ -1,4 +1,5 @@
 import requests
+from django.conf import settings
 
 def fetch_news(query='뉴스', page_size=20):
     """
@@ -7,8 +8,10 @@ def fetch_news(query='뉴스', page_size=20):
     :param page_size: 가져올 기사 수
     :return: (기사 리스트, 에러 메시지) 튜플
     """
-    client_id = "071gfl6XcAM3lTJpqiFj"
-    client_secret = "gYT57I2X4i"
+    client_id = settings.NAVER_CLIENT_ID
+    client_secret = settings.NAVER_CLIENT_SECRET
+    if not client_id or not client_secret:
+        return [], "NAVER_CLIENT_ID / NAVER_CLIENT_SECRET 환경 변수가 설정되지 않았습니다."
     url = "https://openapi.naver.com/v1/search/news.json"
     
     headers = {
@@ -23,7 +26,7 @@ def fetch_news(query='뉴스', page_size=20):
     }
     
     try:
-        response = requests.get(url, headers=headers, params=params)
+        response = requests.get(url, headers=headers, params=params, timeout=5)
         response.raise_for_status()
         data = response.json()
         

@@ -1,5 +1,6 @@
 document.addEventListener('DOMContentLoaded', function() {
-    const apiKey = 'bbc59887856573ba729af5fe91ac606a';
+    // API 키는 서버에만 있다. 날씨는 서버 중계 API(weather/views.py: weather_api)를 통해 가져온다.
+    const weatherApiUrl = (city) => `/weather/api/?city=${encodeURIComponent(city)}`;
     // Map OpenWeatherMap icons to Bootstrap Icons
     const weatherIconMap = {
         '01d': 'bi-sun', '01n': 'bi-moon',
@@ -76,7 +77,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const cheonanKo = weatherCities[0][1];
 
         // Fetch Cheonan weather first and display in detail
-        const cheonanUrl = `https://api.openweathermap.org/data/2.5/weather?q=${cheonanEn}&APPID=${apiKey}&units=metric&lang=kr`;
+        const cheonanUrl = weatherApiUrl(cheonanEn);
         fetch(cheonanUrl)
             .then(response => response.json())
             .then(data => updateCheonanWeatherWidget(data))
@@ -87,7 +88,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const cityPair = weatherCities[i];
             const cityEn = cityPair[0];
             const cityKo = cityPair[1];
-            const url = `https://api.openweathermap.org/data/2.5/weather?q=${cityEn}&APPID=${apiKey}&units=metric&lang=kr`;
+            const url = weatherApiUrl(cityEn);
             
             fetch(url)
                 .then(response => response.json())
@@ -105,48 +106,12 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
     
-    // Keep existing functions for weather page if they are used
-    function fetchWeatherByCoords(lat, lon) {
-        const url = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&APPID=${apiKey}&units=metric&lang=kr`;
-        fetch(url)
-            .then(response => response.json())
-            .then(data => updateWeatherWidget(data))
-            .catch(error => console.error('Error fetching weather by coords:', error));
-    }
-
     function fetchWeatherByCity(city) {
-        const url = `https://api.openweathermap.org/data/2.5/weather?q=${city}&APPID=${apiKey}&units=metric&lang=kr`;
+        const url = weatherApiUrl(city);
         fetch(url)
             .then(response => response.json())
             .then(data => updateCityCard(city, data))
             .catch(error => console.error(`Error fetching weather for ${city}:`, error));
-    }
-
-    function updateWeatherWidget(data) {
-        // This function is now only used by fetchWeatherByCoords, if at all
-        // Its logic is largely replaced by updateCheonanWeatherWidget for the main widget
-        const widget = document.getElementById('weather-widget');
-        if (!widget) return;
-
-        if (data.cod === 200) {
-            const temp = `${Math.round(data.main.temp)}°C`;
-            const description = data.weather[0].description;
-            const iconCode = data.weather[0].icon;
-            const iconClass = weatherIconMap[iconCode] || 'bi-question-circle';
-            const city = data.name;
-
-            widget.innerHTML = `
-                <div class="d-flex align-items-center">
-                    <i class="bi ${iconClass}" style="font-size: 2rem; margin-right: 10px; color: white;"></i>
-                    <div>
-                        <strong>${city}</strong>
-                        <div>${temp}, ${description}</div>
-                    </div>
-                </div>
-            `;
-        } else {
-            widget.textContent = `오류: ${data.message || '날씨 정보를 가져올 수 없습니다.'}`;
-        }
     }
 
     function updateCityCard(city, data) {
