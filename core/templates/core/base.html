@@ -64,15 +64,15 @@
                         <small>Just now</small>
                         <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
                     </div>
-                    <div class="toast-body">
-                        ${message}
-                    </div>
+                    <div class="toast-body"></div>
                 </div>
             `;
-            
+
             toastContainer.insertAdjacentHTML('beforeend', toastHTML);
-            
+
             const toastElement = document.getElementById(toastId);
+            // 알림 문구에 닉네임이 들어가므로 textContent 로 넣는다 (XSS 방지)
+            toastElement.querySelector('.toast-body').textContent = message;
             const toast = new bootstrap.Toast(toastElement);
             toast.show();
 
@@ -84,7 +84,7 @@
 
         // Notification WebSocket
         const notificationSocket = new WebSocket(
-            'ws://' + window.location.host + '/ws/notifications/'
+            (window.location.protocol === 'https:' ? 'wss://' : 'ws://') + window.location.host + '/ws/notifications/'
         );
 
         notificationSocket.onopen = function(e) {
