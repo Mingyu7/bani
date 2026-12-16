@@ -2,7 +2,7 @@ import os
 import uuid
 from django.utils.deconstruct import deconstructible
 from django.utils.text import slugify
-from datetime import datetime  # <-- datetime ¸ðµâ Ãß°¡
+from datetime import datetime  # <-- datetime ëª¨ë“ˆ ì¶”ê°€
 
 @deconstructible
 class UniqueFilenameUpload:
@@ -20,15 +20,15 @@ class UniqueFilenameUpload:
 # Example usage for Product images
 def product_image_upload_path(instance, filename):
     
-    # ------------------ ¼öÁ¤µÈ ¾ÈÀüÀåÄ¡ ·ÎÁ÷ ------------------
+    # ------------------ ìˆ˜ì •ëœ ì•ˆì „ìž¥ì¹˜ ë¡œì§ ------------------
     date_time_obj = instance.created_at
     
-    # created_atÀÌ NoneÀÎÁö È®ÀÎÇÏ°í, NoneÀÌ¸é ÇöÀç ½Ã°¢À» »ç¿ë
+    # created_atì´ Noneì¸ì§€ í™•ì¸í•˜ê³ , Noneì´ë©´ í˜„ìž¬ ì‹œê°ì„ ì‚¬ìš©
     if date_time_obj is None:
         date_time_obj = datetime.now() 
     # --------------------------------------------------------
     
-    # date_time_obj°¡ NoneÀÌ ¾Æ´ÔÀÌ º¸ÀåµÈ ÈÄ strftime È£Ãâ
+    # date_time_objê°€ Noneì´ ì•„ë‹˜ì´ ë³´ìž¥ëœ í›„ strftime í˜¸ì¶œ
     path_format = date_time_obj.strftime("%Y/%m/%d")
     
     return UniqueFilenameUpload(f'trade/images/{path_format}')(instance, filename)
