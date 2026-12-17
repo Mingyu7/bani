@@ -26,12 +26,12 @@
 | 영역 | 내용 |
 |---|---|
 | 언어/프레임워크 | Python, Django 5.2.6 |
-| 실시간 | `channels`, `daphne` (버전 고정 안 됨), `InMemoryChannelLayer` |
+| 실시간 | `channels`, `daphne` (requirements에 버전 고정), `InMemoryChannelLayer` |
 | 폼/UI | Django Templates, Bootstrap 5, Bootstrap Icons, `django-crispy-forms` + `crispy-bootstrap5` |
 | 이미지 | Pillow (업로드 시 리사이즈), `pillow-heif` |
 | 외부 API | Naver 검색 API(뉴스, 서버 측 `requests`), OpenWeatherMap(날씨, 서버 중계 `/weather/api/` 경유) |
 | 설정 | `python-dotenv` — 루트 `.env`를 읽어 환경 변수로 로드 |
-| 기타 | `django.contrib.humanize`, `beautifulsoup4`(requirements에만 있고 현재 코드에선 미사용) |
+| 기타 | `django.contrib.humanize` |
 | DB | SQLite(개발) / MySQL on AWS RDS(배포, `mysqlclient` 별도 설치 필요) |
 
 README에는 "News API"라고 적혀 있지만 **실제 코드는 Naver 뉴스 검색 API**(`news/api.py`)를 쓴다.
@@ -70,7 +70,7 @@ python manage.py runserver                         # Daphne(ASGI)로 실행됨 �
 | `trade` | `/trade/` | 중고거래 CRUD, 검색(제목)·정렬, 8개씩 페이지네이션, 찜, 판매자와 채팅 시작 | `Product` | `trade/models.py`(이미지 리사이즈), `trade/utils.py`(업로드 경로) |
 | `message` | `/message/` + `ws/…` | 1:1 실시간 채팅, 채팅 목록/삭제, 전역 알림 | `ChatRoom`, `Message` | `consumers.py`, `routing.py`, `views.py` |
 | `mypage` | `/mypage/` | 내 글·댓글·판매상품·찜 목록 모아보기 | 없음 | `mypage/views.py` |
-| `meal_plans` | `/meal-plan/` | 주간 학식표(아산/영동 캠퍼스, 중식/석식). 스태프 전용 입력 페이지 `/meal-plan/admin/meal-plan/` | `DailyMeal`(사용 중), `MealPlan`/`MealItem`(레거시, 미사용) | `views.py`, `templatetags/meal_plan_tags.py` |
+| `meal_plans` | `/meal-plan/` | 주간 학식표(아산/영동 캠퍼스, 중식/석식). 스태프 전용 입력 페이지 `/meal-plan/admin/meal-plan/` | `DailyMeal` | `views.py`, `templatetags/meal_plan_tags.py` |
 | `dating` | `/dating/` | POST 시 이성 사용자 1명을 랜덤 추천 → 프로필에서 `message:create_private_chat`으로 채팅 | 없음 (`User.gender` 사용) | `dating/views.py` |
 | `news` | `/news/` | Naver 뉴스 검색 API 결과 21건 표시. `fetch_news()`는 core에서도 재사용 | 없음 | `news/api.py` |
 | `weather` | `/weather/`, `/weather/api/?city=` | 도시 목록(`CITIES`, core도 재사용)을 서버가 넘기고, `static/js/weather.js`가 서버 중계 API `/weather/api/`를 호출. 중계 API는 `CITIES`에 있는 도시만 허용하고 결과를 10분 캐시(LocMem) | 없음 | `weather/views.py`, `static/js/weather.js` |
@@ -79,7 +79,7 @@ python manage.py runserver                         # Daphne(ASGI)로 실행됨 �
 - 템플릿은 **앱별 `templates/<앱이름>/`** (`APP_DIRS=True`, 프로젝트 레벨 `DIRS` 없음).
 - 레이아웃 상속: `core/base.html` ← `core/base_app.html`(`{% block app_content %}`) ← 대부분의 앱 페이지.
 - 로그인 템플릿은 `users/templates/registration/login.html`.
-- 전역 CSS/JS: `static/css/style.css`, `static/js/weather.js`, `static/js/map.js`(삭제된 map 앱의 잔재, 미사용).
+- 전역 CSS/JS: `static/css/style.css`, `static/js/weather.js`.
 - 업로드 파일: `media/` (`MEDIA_URL=/media/`, DEBUG일 때만 Django가 서빙).
 
 ---
@@ -154,7 +154,6 @@ users.User (AbstractUser 확장)
            message.Message.room >─ message.ChatRoom   (related_name='messages')
 board.Category ─< board.Post.category (SET_NULL)   # 뷰/폼에서 category 지정 안 함 → 항상 NULL
 meal_plans.DailyMeal   (독립)
-meal_plans.MealPlan ─< MealItem   (레거시, 미사용)
 ```
 
 | 모델 | 주요 필드 | 메모 |
