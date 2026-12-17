@@ -228,4 +228,5 @@ meal_plans.MealPlan ─< MealItem   (레거시, 미사용)
 - 사용자 참조는 `settings.AUTH_USER_MODEL` 또는 `get_user_model()` 사용 (일부 파일은 `from users.models import User` 직접 import — 혼재).
 - UI 텍스트·주석·메시지는 한국어.
 - 새 앱 추가 시: `INSTALLED_APPS` 등록 → `bani_project/urls.py`에 include → 앱 `urls.py`에 `app_name` 지정 → 템플릿은 `core/base_app.html` 상속.
+- 테스트: `board`(글·댓글 작성자 권한, 스태프 공지), `trade`(상품 권한, 찜, 판매자 채팅), `weather`(중계 API — `requests.get`을 mock, 실제 호출 없음)도 있다. 전체 실행은 `python manage.py test`.
 - 새 WebSocket 엔드포인트: consumer 작성 → `message/routing.py`의 `websocket_urlpatterns`에 추가 (asgi.py는 이 리스트만 참조).
