@@ -7,6 +7,7 @@ from .models import Product
 from .forms import ProductForm
 from django.shortcuts import redirect
 from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_POST
 from django.contrib.auth import get_user_model
 
 User = get_user_model()
@@ -93,6 +94,7 @@ from message.rooms import trade_room_name
 
 
 @login_required
+@require_POST  # GET 링크/이미지만으로 남의 찜이 바뀌지 않도록
 def toggle_wishlist(request, product_pk):
     product = get_object_or_404(Product, pk=product_pk)
     user = request.user
