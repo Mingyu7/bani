@@ -16,7 +16,7 @@
 - **채팅방은 "이름 문자열"이 곧 참여자 정보**: `trade_<id>-<id>` / `dating_<id>-<id>`. 참여자 FK가 없다 (§5 참조).
 - **설정은 `.env`에서 읽는다** (`.env.example` 참고). `.env`가 없거나 `DJANGO_SECRET_KEY`가 비어 있으면 서버가 시작되지 않는다.
 - **DB**: 기본은 로컬 SQLite(`db.sqlite3`, git 제외). `.env`에 `DB_ENGINE=mysql` + `DB_*`를 넣으면 MySQL(배포 당시 AWS RDS, EC2 Ubuntu).
-- **테스트는 채팅(`message`)만 있다** (`python manage.py test message`). 나머지 앱의 `tests.py`는 비어 있음.
+- **테스트는 채팅(`message`)과 비밀번호 찾기(`users`)만 있다** (`python manage.py test message users`). 나머지 앱의 `tests.py`는 비어 있음.
 - 외부 API 키는 서버의 `.env`에만 있다. 날씨도 브라우저가 아니라 서버(`/weather/api/`)가 대신 호출한다 (§7 참조).
 
 ---
@@ -190,6 +190,7 @@ meal_plans.MealPlan ─< MealItem   (레거시, 미사용)
 | `DB_ENGINE`, `DB_NAME/USER/PASSWORD/HOST/PORT` | `mysql`이면 MySQL | SQLite |
 | `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET` | 뉴스 | 뉴스 목록 비고 에러 문구 표시 |
 | `OPENWEATHER_API_KEY` | 날씨 중계 API | `/weather/api/`가 503 반환 |
+| `EMAIL_BACKEND`, `EMAIL_HOST/PORT/HOST_USER/HOST_PASSWORD/USE_TLS`, `DEFAULT_FROM_EMAIL` | 비밀번호 재설정 메일 | 콘솔 출력(실제 발송 안 됨) |
 
 과거 비밀값(SECRET_KEY, RDS 접속 정보, Naver·OpenWeatherMap 키)은 2026-12에 코드에서 제거했지만 **공개 git 이력에는 남아 있다**.
 따라서 재발급하지 않은 옛 키는 노출된 것으로 간주한다 (§8).
@@ -198,7 +199,7 @@ meal_plans.MealPlan ─< MealItem   (레거시, 미사용)
 - 예전 배포 서버 IP는 이제 코드에 없다 → 배포 시 `.env`의 `DJANGO_ALLOWED_HOSTS`에 넣을 것.
 - `staticfiles/`는 git에 없다 → 배포 서버에서 `python manage.py collectstatic` 필수. 업로드 이미지(`media/`)도 git으로 옮겨지지 않으니 서버 간 이동은 직접 복사.
 - `TIME_ZONE = 'UTC'` — 학식 "오늘" 판단은 `date.today()`(서버 로컬 시간) 기준이라 서버 TZ에 따라 어긋날 수 있다. 한국 서비스라면 `'Asia/Seoul'` 권장.
-- `EMAIL_BACKEND`는 콘솔. 비밀번호 찾기는 이메일 발송 없이 **아이디+이메일 일치만으로 바로 재설정**된다 (보안상 약함).
+- 비밀번호 찾기(`/users/find_password/`)는 Django 기본 토큰 방식: 이메일 입력 → 재설정 링크(`/users/reset/<uidb64>/<token>/`, 1회용·3일 만료) 메일 발송. 가입 여부는 노출하지 않는다. `EMAIL_BACKEND`를 비워 두면 메일이 **runserver 콘솔에 출력**되고, 실제 발송은 `.env`에 SMTP 설정. 테스트: `python manage.py test users`.
 - `meal_replace` 템플릿 필터는 `mark_safe`를 쓴다 → 스태프 입력값이지만 XSS 여지.
 
 ---

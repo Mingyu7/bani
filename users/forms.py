@@ -61,10 +61,6 @@ class CustomUserCreationForm(UserCreationForm):
             'username': '아이디',
         }
 
-class FindPasswordForm(forms.Form):
-    username = forms.CharField(label="아이디", max_length=150)
-    email = forms.EmailField(label="이메일")
-
 class CustomSetPasswordForm(SetPasswordForm):
     error_messages = {
         'password_mismatch': "두 비밀번호가 일치하지 않습니다.",

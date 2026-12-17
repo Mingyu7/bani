@@ -8,8 +8,8 @@ app_name = 'users'
 urlpatterns = [
     path('signup/', views.SignUpView.as_view(), name='signup'),
     path('check-username/', views.check_username, name='check-username'),
-    path('find_password/', views.find_password, name='find_password'),
-    path('reset_password_confirm/', views.reset_password_confirm, name='reset_password_confirm'),
+    path('find_password/', views.PasswordResetRequestView.as_view(), name='find_password'),
+    path('reset/<uidb64>/<token>/', views.PasswordResetConfirmView.as_view(), name='reset_password_confirm'),
     path('profile/', views.ProfileUpdateView.as_view(), name='profile_update'),
 
     # Login and Logout
