@@ -21,7 +21,8 @@ class Product(models.Model):
         return self.title
 
     def save(self, *args, **kwargs):
-        if self.image:
+        # 새로 올린 이미지만 처리 (수정·조회수 저장 때마다 다시 압축하고 새 파일을 만들던 문제 방지)
+        if self.image and not self.image._committed:
             img = Image.open(self.image)
             img = ImageOps.exif_transpose(img)  # Correct orientation
             # Resize image if it's too large
