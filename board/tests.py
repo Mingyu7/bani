@@ -1,5 +1,7 @@
 from django.contrib.auth import get_user_model
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from .models import Comment, Post
@@ -87,3 +89,51 @@ class CommentPermissionTests(TestCase):
         self.client.post(url, {'content': '댓글'})
         c = Comment.objects.get(content='댓글')
         self.assertEqual((c.user, c.post), (self.other, self.post))
+
+
+
+class QueryCountTests(TestCase):
+    """글·댓글이 늘어도 쿼리 수가 늘지 않는지 확인 (N+1 회귀 방지)."""
+
+    def make_posts(self, start, n):
+        for i in range(start, start + n):
+            Post.objects.create(user=make_user(f'w{i}'), title=f'글{i}', content='x')
+
+    def count_queries(self, url):
+        with CaptureQueriesContext(connection) as q:
+            res = self.client.get(url)
+        return len(q), res
+
+    def test_list_query_count_does_not_grow(self):
+        self.make_posts(0, 3)
+        few, _ = self.count_queries(reverse('board:post_list'))
+        self.make_posts(3, 7)  # 3개 → 10개 (한 페이지 안)
+        many, _ = self.count_queries(reverse('board:post_list'))
+        self.assertEqual(many, few)
+
+    def test_list_is_paginated_and_shows_nickname(self):
+        self.make_posts(0, 12)
+        res = self.client.get(reverse('board:post_list'))
+        self.assertEqual(len(res.context['posts']), 10)
+        self.assertTrue(res.context['is_paginated'])
+        self.assertContains(res, '작성자: nick_w11 ')
+        self.assertNotContains(res, '작성자: w11 ')  # 로그인 아이디 노출 금지
+
+    def test_detail_query_count_does_not_grow_with_comments(self):
+        post = Post.objects.create(user=make_user('author'), title='글', content='x')
+        url = reverse('board:post_detail', args=[post.pk])
+        Comment.objects.create(post=post, user=make_user('c0'), content='x')
+        one, _ = self.count_queries(url)
+        for i in range(1, 20):
+            Comment.objects.create(post=post, user=make_user(f'c{i}'), content='x')
+        twenty, res = self.count_queries(url)
+        self.assertEqual(twenty, one)
+        self.assertContains(res, '댓글 (20)')
+
+    def test_view_count_increments(self):
+        post = Post.objects.create(user=make_user('author'), title='글', content='x')
+        for _ in range(3):
+            res = self.client.get(reverse('board:post_detail', args=[post.pk]))
+        self.assertEqual(res.context['post'].views, 3)
+        post.refresh_from_db()
+        self.assertEqual(post.views, 3)

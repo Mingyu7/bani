@@ -28,7 +28,7 @@
     <!-- Comments Section -->
     <div class="card">
         <div class="card-header">
-            <h5>댓글 ({{ post.comments.count }})</h5>
+            <h5>댓글 ({{ comments|length }})</h5>
         </div>
         <div class="card-body">
             <!-- New Comment Form -->
@@ -45,7 +45,7 @@
             {% endif %}
 
             <!-- Comments List -->
-            {% for comment in post.comments.all %}
+            {% for comment in comments %}
                 <div class="d-flex mb-3">
                     <div class="flex-shrink-0">
                         <!-- You can add user profile images here if you have them -->

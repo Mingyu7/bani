@@ -72,7 +72,7 @@ python manage.py runserver                         # Daphne(ASGI)로 실행됨 �
 | `mypage` | `/mypage/` | 내 글·댓글·판매상품·찜 목록 모아보기 | 없음 | `mypage/views.py` |
 | `meal_plans` | `/meal-plan/` | 주간 학식표(아산/영동 캠퍼스, 중식/석식). 스태프 전용 입력 페이지 `/meal-plan/admin/meal-plan/` | `DailyMeal` | `views.py`, `templatetags/meal_plan_tags.py` |
 | `dating` | `/dating/` | POST 시 이성 사용자 1명을 랜덤 추천 → 프로필에서 `message:create_private_chat`으로 채팅 | 없음 (`User.gender` 사용) | `dating/views.py` |
-| `news` | `/news/` | Naver 뉴스 검색 API 결과 21건 표시. `fetch_news()`는 core에서도 재사용 | 없음 | `news/api.py` |
+| `news` | `/news/` | Naver 뉴스 검색 API 결과 21건 표시. `fetch_news()`는 core에서도 재사용(같은 캐시 공유). 성공 10분·실패 1분 캐시, 실패 시 화면엔 고정 문구만 | 없음 | `news/api.py` |
 | `weather` | `/weather/`, `/weather/api/?city=` | 도시 목록(`CITIES`, core도 재사용)을 서버가 넘기고, `static/js/weather.js`가 서버 중계 API `/weather/api/`를 호출. 중계 API는 `CITIES`에 있는 도시만 허용하고 결과를 10분 캐시(LocMem) | 없음 | `weather/views.py`, `static/js/weather.js` |
 
 ### 템플릿/정적 파일
@@ -166,7 +166,7 @@ meal_plans.DailyMeal   (독립)
 | `message.Message` | `room`, `sender`, `content`, `timestamp` | `ordering=('timestamp',)`, 읽음 여부 필드 없음 |
 | `meal_plans.DailyMeal` | `campus`(아산/영동), `meal_type`(중식/석식), `date`, `menu_text` | `unique_together(campus, meal_type, date)`. 메뉴는 `/`로 구분된 문자열 |
 
-조회수 증가는 board/trade 모두 `F('views') + 1` → `save(update_fields=['views'])` → `refresh_from_db()` 패턴.
+조회수 증가는 board/trade 모두 `core/mixins.py`의 `IncrementViewsMixin` (`UPDATE … views = views + 1` 한 쿼리, 모델 `save()`를 타지 않음).
 
 ### 마이그레이션 주의
 - 마이그레이션 체인은 각 앱마다 일직선이다(board: 0001 → 0002_initial → 0003 → 0004). 예전 `map`, `market` 앱과
@@ -222,9 +222,9 @@ meal_plans.DailyMeal   (독립)
 
 ## 9. 작업 시 컨벤션
 
-- 뷰: board/trade는 **CBV**(ListView/DetailView/CreateView…), 나머지는 FBV. 작성자 권한은 `LoginRequiredMixin` + `UserPassesTestMixin.test_func`.
+- 뷰: board/trade는 **CBV**(ListView/DetailView/CreateView…), 나머지는 FBV. 작성자 권한은 `core/mixins.py`의 `AuthorRequiredMixin` (작성자 필드가 `user`가 아니면 `author_field = 'author'`처럼 지정). 목록·상세에서 작성자를 보여주면 `select_related`로 N+1 방지.
 - 사용자 참조는 `settings.AUTH_USER_MODEL` 또는 `get_user_model()` 사용 (일부 파일은 `from users.models import User` 직접 import — 혼재).
 - UI 텍스트·주석·메시지는 한국어.
 - 새 앱 추가 시: `INSTALLED_APPS` 등록 → `bani_project/urls.py`에 include → 앱 `urls.py`에 `app_name` 지정 → 템플릿은 `core/base_app.html` 상속.
-- 테스트: `board`(글·댓글 작성자 권한, 스태프 공지), `trade`(상품 권한, 찜, 판매자 채팅), `weather`(중계 API — `requests.get`을 mock, 실제 호출 없음)도 있다. 전체 실행은 `python manage.py test`.
+- 테스트: `board`(글·댓글 작성자 권한, 스태프 공지), `trade`(상품 권한, 찜, 판매자 채팅), `weather`(중계 API — `requests.get`을 mock, 실제 호출 없음), `news`(캐시·장애 시 메인 정상), board 쿼리 수 고정(N+1 회귀 방지)도 있다. 전체 실행은 `python manage.py test`.
 - 새 WebSocket 엔드포인트: consumer 작성 → `message/routing.py`의 `websocket_urlpatterns`에 추가 (asgi.py는 이 리스트만 참조).
