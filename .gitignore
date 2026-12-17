@@ -19,7 +19,6 @@ var/
 .venv
 venv/
 env/
-bani_project/
 
 # Django stuff:
 *.log
@@ -27,7 +26,9 @@ bani_project/
 *.mo
 *.sqlite3
 db.sqlite3
-/media/ # User-uploaded files
+# 업로드 파일, collectstatic 결과물
+/media/
+/staticfiles/
 
 # IDEs and editors
 .idea/

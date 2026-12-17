@@ -8,24 +8,24 @@ https://docs.djangoproject.com/en/5.2/howto/deployment/asgi/
 """
 
 import os
-# Django ¼³Á¤À» ÃÊ±âÈ­ÇÏ±â À§ÇØ django ¸ğµâÀ» import ÇÕ´Ï´Ù.
+# Django ì„¤ì •ì„ ì´ˆê¸°í™”í•˜ê¸° ìœ„í•´ django ëª¨ë“ˆì„ import í•©ë‹ˆë‹¤.
 import django 
 
 from channels.auth import AuthMiddlewareStack
 from channels.routing import ProtocolTypeRouter, URLRouter
 from django.core.asgi import get_asgi_application
-# import message.routing  <-- ÀÌ ¶óÀÎÀº Django ¼³Á¤ ÈÄ·Î ÀÌµ¿ÇÕ´Ï´Ù.
+# import message.routing  <-- ì´ ë¼ì¸ì€ Django ì„¤ì • í›„ë¡œ ì´ë™í•©ë‹ˆë‹¤.
 
-# -------------------- ÇÊ¼ö ¼öÁ¤ ¹× Ãß°¡ ºÎºĞ --------------------
+# -------------------- í•„ìˆ˜ ìˆ˜ì • ë° ì¶”ê°€ ë¶€ë¶„ --------------------
 
-# 1. »ç¿ëÇÒ settings ¸ğµâÀ» ÁöÁ¤ÇÕ´Ï´Ù. (±âÁ¸ ¶óÀÎ À¯Áö)
+# 1. ì‚¬ìš©í•  settings ëª¨ë“ˆì„ ì§€ì •í•©ë‹ˆë‹¤. (ê¸°ì¡´ ë¼ì¸ ìœ ì§€)
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'bani_project.settings')
 
-# 2. Django È¯°æÀ» ÃÊ±âÈ­ÇÕ´Ï´Ù. (AUTH_USER_MODEL ¿À·ù ÇØ°á)
-# ÀÌ ¶óÀÎÀÌ ¾øÀ¸¸é get_user_model()ÀÌ ½ÇÆĞÇÕ´Ï´Ù.
+# 2. Django í™˜ê²½ì„ ì´ˆê¸°í™”í•©ë‹ˆë‹¤. (AUTH_USER_MODEL ì˜¤ë¥˜ í•´ê²°)
+# ì´ ë¼ì¸ì´ ì—†ìœ¼ë©´ get_user_model()ì´ ì‹¤íŒ¨í•©ë‹ˆë‹¤.
 django.setup()
 
-# 3. ¼³Á¤ ÃÊ±âÈ­°¡ ¿Ï·áµÈ ÈÄ message.routingÀ» import ÇÕ´Ï´Ù.
+# 3. ì„¤ì • ì´ˆê¸°í™”ê°€ ì™„ë£Œëœ í›„ message.routingì„ import í•©ë‹ˆë‹¤.
 import message.routing
 
 # -------------------------------------------------------------

@@ -173,8 +173,6 @@ meal_plans.MealPlan ─< MealItem   (레거시, 미사용)
 - 마이그레이션 체인은 각 앱마다 일직선이다(board: 0001 → 0002_initial → 0003 → 0004). 예전 `map`, `market` 앱과
   `board/0002_category_…` 마이그레이션은 커밋 `2fb751a`(디자인 최종수정)에서 삭제됐다. 예전 사본 폴더(`../bani-main`)에는
   이것들이 남아 있어 충돌이 날 수 있으니, 그 폴더가 아니라 **이 clone에서 작업**할 것.
-- `.gitignore`에 `bani_project/`가 적혀 있지만 이미 추적 중이던 파일이라 **실제로는 settings 등이 git에 올라가 있다**
-  (ignore는 새 파일에만 적용). 대신 그 폴더에 새 파일을 추가하면 커밋되지 않으니 주의.
 
 ---
 
@@ -198,7 +196,7 @@ meal_plans.MealPlan ─< MealItem   (레거시, 미사용)
 
 그 외:
 - 예전 배포 서버 IP는 이제 코드에 없다 → 배포 시 `.env`의 `DJANGO_ALLOWED_HOSTS`에 넣을 것.
-- `staticfiles/`가 git에 커밋돼 있어 `static/`을 고치면 `collectstatic`을 하거나 `staticfiles/`도 같이 갱신해야 배포에 반영된다.
+- `staticfiles/`는 git에 없다 → 배포 서버에서 `python manage.py collectstatic` 필수. 업로드 이미지(`media/`)도 git으로 옮겨지지 않으니 서버 간 이동은 직접 복사.
 - `TIME_ZONE = 'UTC'` — 학식 "오늘" 판단은 `date.today()`(서버 로컬 시간) 기준이라 서버 TZ에 따라 어긋날 수 있다. 한국 서비스라면 `'Asia/Seoul'` 권장.
 - `EMAIL_BACKEND`는 콘솔. 비밀번호 찾기는 이메일 발송 없이 **아이디+이메일 일치만으로 바로 재설정**된다 (보안상 약함).
 - `meal_replace` 템플릿 필터는 `mark_safe`를 쓴다 → 스태프 입력값이지만 XSS 여지.
@@ -216,7 +214,7 @@ meal_plans.MealPlan ─< MealItem   (레거시, 미사용)
 - 채팅(`message`) 앱은 2025-11-18~19에 이민규가 작성.
 - 작업 폴더: `C:\A_MyAll_Project\KDT\bani` (2026-12-16에 새로 clone). 옆의 `bani-main`은 git이 아닌 예전 사본이라
   참고용으로만 둔다. Windows에서 `core.autocrlf=true`라 작업 폴더는 CRLF, 저장소는 LF로 저장된다(정상).
-- `staticfiles/`(collectstatic 결과물)와 `media/trade/`(업로드 이미지)도 커밋돼 있다. 원래는 둘 다 git에서 빼는 게 맞다.
+- `staticfiles/`(collectstatic 결과물)와 `media/`(업로드 이미지)는 2026-12에 git 추적을 해제하고 `.gitignore`에 넣었다 (이력에는 남아 있음).
 - **비밀값이 공개 이력에 남아 있다**: RDS 접속 정보(커밋 `a53fd93`에서는 주석이 아니라 실제 사용 중), Naver API 키,
   OpenWeatherMap 키. 파일에서 지워도 이력에 남으므로 **키와 DB 비밀번호를 재발급하는 것이 유일하게 확실한 대응**이다.
 
