@@ -41,7 +41,7 @@ def index(request):
     final_cities = [cheonan] + other_cities[:3]
 
     # Fetch random news article
-    articles, error = fetch_news(page_size=50) # Fetch more articles to get a better random sample
+    articles, error = fetch_news(page_size=21)  # 뉴스 페이지와 같은 캐시를 공유
     random_news_article = None
     if articles:
         random_news_article = random.choice(articles)
