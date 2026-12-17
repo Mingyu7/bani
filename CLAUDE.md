@@ -16,7 +16,7 @@
 - **채팅방은 "이름 문자열"이 곧 참여자 정보**: `trade_<id>-<id>` / `dating_<id>-<id>`. 참여자 FK가 없다 (§5 참조).
 - **설정은 `.env`에서 읽는다** (`.env.example` 참고). `.env`가 없거나 `DJANGO_SECRET_KEY`가 비어 있으면 서버가 시작되지 않는다.
 - **DB**: 기본은 로컬 SQLite(`db.sqlite3`, git 제외). `.env`에 `DB_ENGINE=mysql` + `DB_*`를 넣으면 MySQL(배포 당시 AWS RDS, EC2 Ubuntu).
-- **테스트는 채팅(`message`)과 비밀번호 찾기(`users`)만 있다** (`python manage.py test message users`). 나머지 앱의 `tests.py`는 비어 있음.
+- **테스트**: `python manage.py test` (message·users·board·trade·weather·news, 53개·약 2분 소요). core·mypage·meal_plans·dating은 테스트 없음.
 - 외부 API 키는 서버의 `.env`에만 있다. 날씨도 브라우저가 아니라 서버(`/weather/api/`)가 대신 호출한다 (§7 참조).
 
 ---
@@ -34,7 +34,7 @@
 | 기타 | `django.contrib.humanize` |
 | DB | SQLite(개발) / MySQL on AWS RDS(배포, `mysqlclient` 별도 설치 필요) |
 
-README에는 "News API"라고 적혀 있지만 **실제 코드는 Naver 뉴스 검색 API**(`news/api.py`)를 쓴다.
+뉴스는 **Naver 뉴스 검색 API**(`news/api.py`)를 쓴다 (예전 문서의 "News API"/newsapi.org 표기는 2026-12에 수정).
 
 ---
 

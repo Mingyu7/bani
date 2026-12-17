@@ -20,7 +20,7 @@
 * **학교 식단표:** 실시간 학식 메뉴 조회
 * **생활 편의 (API):**
     * **실시간 날씨:** 위치 기반 캠퍼스 날씨 정보 (OpenWeatherMap API)
-    * **뉴스 피드:** 주요 뉴스 및 캠퍼스 이슈 제공 (News API)
+    * **뉴스 피드:** 주요 뉴스 및 캠퍼스 이슈 제공 (Naver 뉴스 검색 API)
 
 ### 🛒 마켓 플레이스
 * **중고거래:** 교내 안전 거래 시스템 구축
@@ -41,7 +41,7 @@
 | :--- | :--- |
 | **Language & Framework** | Python, JavaScript, Django, WebSocket |
 | **Frontend** | HTML, CSS, Bootstrap |
-| **API & Library** | OpenWeatherMap API, News API, Python Requests |
+| **API & Library** | OpenWeatherMap API, Naver 뉴스 검색 API, Python Requests |
 | **Database** | **Local:** SQLite (개발용)<br>**Prod:** AWS RDS MySQL (배포용) |
 | **Infrastructure** | AWS EC2 (Ubuntu Environment) |
 | **Tools & IDE** | Git (형상관리), PyCharm |
@@ -93,7 +93,7 @@
 * **사용자 경험 개선:** 직관적인 네비게이션 바(Nav-bar) 구성 및 모바일 뷰 최적화 작업.
 
 ### 🧑‍💻 김승식 (백엔드 코어 / 비즈니스 로직)
-* **외부 데이터 연동:** OpenWeatherMap(날씨), News API 연동 및 데이터 파싱 처리를 통한 정보 제공 기능 구현.
+* **외부 데이터 연동:** OpenWeatherMap(날씨), Naver 뉴스 검색 API 연동 및 데이터 파싱 처리를 통한 정보 제공 기능 구현.
 * **회원 관리 시스템:** Django Auth를 이용한 회원가입, 로그인/로그아웃, 비밀번호 찾기 기능 구현.
 * **매칭 알고리즘:** 캠퍼스 데이트(매칭) 기능의 랜덤 매칭 로직 설계 및 데이터베이스 모델링(ERD) 설계.
 * **검색 및 필터:** 게시글 검색 기능 및 카테고리별 필터링 기능 구현.
