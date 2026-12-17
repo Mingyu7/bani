@@ -1,6 +1,6 @@
 
-from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
-from django.db.models import F
+from django.contrib.auth.mixins import LoginRequiredMixin
+from core.mixins import AuthorRequiredMixin, IncrementViewsMixin
 from django.urls import reverse_lazy
 from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView
 from .models import Product
@@ -40,19 +40,12 @@ class ProductListView(ListView):
         context['sort_by'] = self.request.GET.get('sort', 'latest')
         return context
 
-from django.db.models import F
 
 
-class ProductDetailView(DetailView):
+class ProductDetailView(IncrementViewsMixin, DetailView):
     model = Product
     template_name = 'trade/product_detail.html'
-
-    def get_object(self, queryset=None):
-        item = super().get_object(queryset)
-        item.views = F('views') + 1
-        item.save(update_fields=['views'])
-        item.refresh_from_db()
-        return item
+    queryset = Product.objects.select_related('author')
 
 class ProductCreateView(LoginRequiredMixin, CreateView):
     model = Product
@@ -66,26 +59,20 @@ class ProductCreateView(LoginRequiredMixin, CreateView):
     def get_success_url(self):
         return reverse_lazy('trade:product_detail', kwargs={'pk': self.object.pk})
 
-class ProductUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
+class ProductUpdateView(AuthorRequiredMixin, UpdateView):
     model = Product
     form_class = ProductForm
     template_name = 'trade/product_form.html'
-
-    def test_func(self):
-        product = self.get_object()
-        return self.request.user == product.author
+    author_field = 'author'
 
     def get_success_url(self):
         return reverse_lazy('trade:product_detail', kwargs={'pk': self.object.pk})
 
-class ProductDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
+class ProductDeleteView(AuthorRequiredMixin, DeleteView):
     model = Product
     template_name = 'trade/product_confirm_delete.html'
     success_url = reverse_lazy('trade:product_list')
-
-    def test_func(self):
-        product = self.get_object()
-        return self.request.user == product.author
+    author_field = 'author'
 
 from django.shortcuts import redirect, get_object_or_404
 from django.contrib import messages
