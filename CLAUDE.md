@@ -16,7 +16,7 @@
 - **채팅방은 "이름 문자열"이 곧 참여자 정보**: `trade_<id>-<id>` / `dating_<id>-<id>`. 참여자 FK가 없다 (§5 참조).
 - **설정은 `.env`에서 읽는다** (`.env.example` 참고). `.env`가 없거나 `DJANGO_SECRET_KEY`가 비어 있으면 서버가 시작되지 않는다.
 - **DB**: 기본은 로컬 SQLite(`db.sqlite3`, git 제외). `.env`에 `DB_ENGINE=mysql` + `DB_*`를 넣으면 MySQL(배포 당시 AWS RDS, EC2 Ubuntu).
-- **테스트**: `python manage.py test` (message·users·board·trade·weather·news, 53개·약 2분 소요). core·mypage·meal_plans·dating은 테스트 없음.
+- **테스트**: `python manage.py test` (message·users·board·trade·weather·news, 57개·약 2분 소요). core·mypage·meal_plans·dating은 테스트 없음.
 - 외부 API 키는 서버의 `.env`에만 있다. 날씨도 브라우저가 아니라 서버(`/weather/api/`)가 대신 호출한다 (§7 참조).
 
 ---
@@ -161,7 +161,7 @@ meal_plans.DailyMeal   (독립)
 | `users.User` | `email`(unique, 필수), `nickname`(unique), `gender`('M'/'F'), `region`, `rating`, `profile_image`(**CharField** — 실제 업로드 안 됨) | `groups`/`user_permissions`에 커스텀 related_name 지정됨. `REQUIRED_FIELDS=['email','nickname']` |
 | `board.Post` | `title`, `content`, `created_at`, `views`, `is_pinned_notice` | `is_staff` 사용자가 쓰면 자동 공지. 목록 정렬: 공지 → 최신 |
 | `board.Comment` | `post`, `user`, `parent`, `content` | |
-| `trade.Product` | `title`, `content`, `price`, `image`, `views`, `created_at`, `updated_at`, `wishlisted_by` | `save()` 오버라이드: EXIF 회전 보정, 1024px 축소, JPEG/PNG 재저장(quality 85). 경로 `media/trade/images/YYYY/MM/DD/<uuid8>-<slug>.<ext>` |
+| `trade.Product` | `title`, `content`, `price`, `image`, `views`, `created_at`, `updated_at`, `wishlisted_by` | `save()` 오버라이드: EXIF 회전 보정, 1024px 축소, JPEG/PNG 재저장(quality 85). 경로 `media/trade/images/YYYY/MM/DD/<uuid8>-<slug>.<ext>`. 새 업로드만 처리하며, 교체·삭제 시 예전 파일은 커밋 후 삭제(`post_delete`) |
 | `message.ChatRoom` | `name`(unique), `created_at` | 참여자 FK 없음 — 이름 규칙 참조 |
 | `message.Message` | `room`, `sender`, `content`, `timestamp` | `ordering=('timestamp',)`, 읽음 여부 필드 없음 |
 | `meal_plans.DailyMeal` | `campus`(아산/영동), `meal_type`(중식/석식), `date`, `menu_text` | `unique_together(campus, meal_type, date)`. 메뉴는 `/`로 구분된 문자열 |

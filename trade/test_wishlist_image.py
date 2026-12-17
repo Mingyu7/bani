@@ -92,3 +92,32 @@ class ProductImageEditTests(TestCase):
         self.product.refresh_from_db()
         self.assertNotEqual(self.product.image.name, before)
         self.assertTrue(self.product.image.name.endswith('-b.jpg'))
+
+    def test_replacing_image_deletes_old_file(self):
+        old_path = self.product.image.path
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(self.edit_url, {'title': '자전거', 'content': 'x', 'price': 1, 'image': jpeg('b.jpg')})
+        self.assertFalse(os.path.exists(old_path))
+        self.assertEqual(files_on_disk(), 1)
+
+    def test_deleting_product_deletes_image(self):
+        path = self.product.image.path
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse('trade:product_delete', args=[self.product.pk]))
+        self.assertFalse(Product.objects.exists())
+        self.assertFalse(os.path.exists(path))
+
+    def test_deleting_author_deletes_product_images(self):
+        path = self.product.image.path
+        with self.captureOnCommitCallbacks(execute=True):
+            self.seller.delete()
+        self.assertFalse(os.path.exists(path))
+
+    def test_file_kept_if_delete_is_rolled_back(self):
+        from django.db import transaction
+        path = self.product.image.path
+        with self.captureOnCommitCallbacks(execute=True):
+            with self.assertRaises(RuntimeError), transaction.atomic():
+                self.product.delete()
+                raise RuntimeError('롤백')
+        self.assertTrue(os.path.exists(path))
